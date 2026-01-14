@@ -1,0 +1,18 @@
+# 日志轮转配置文件示例
+
+# 日志文件模式列表（支持glob通配符）
+log_patterns = [
+    "/data/log/*/logrus.log",
+    "/data/log/*/panic.log",
+    "/data/log/*/logrus.warn.log",
+    "/data/log/*/logrus.error.log",
+    "/data/log/*/logrus.fatal.log",
+    "/data/log/*/logrus.panic.log",
+]
+
+# 文件大小阈值（字节），超过此大小的文件将被轮转
+# 2GB = 2 * 1024 * 1024 * 1024
+size_threshold = 2147483648
+
+# 保留的轮转日志文件数量（保留最新的N个，删除更旧的）
+keep_rotated_logs = 5
