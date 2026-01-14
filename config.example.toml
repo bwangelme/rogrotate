@@ -2,6 +2,9 @@
 
 # 日志文件模式列表（支持glob通配符）
 log_patterns = [
+    "/Users/mico/code/xena-union/log/logrus.log",
+    "/Users/mico/code/xena-union/log/logrus.error.log",
+    "/Users/mico/code/xena-union/log/logrus.warn.log",
     "/data/log/*/logrus.log",
     "/data/log/*/panic.log",
     "/data/log/*/logrus.warn.log",
@@ -12,7 +15,7 @@ log_patterns = [
 
 # 文件大小阈值（字节），超过此大小的文件将被轮转
 # 2GB = 2 * 1024 * 1024 * 1024
-size_threshold = 2147483648
+size_threshold = 2048
 
 # 保留的轮转日志文件数量（保留最新的N个，删除更旧的）
 keep_rotated_logs = 5
