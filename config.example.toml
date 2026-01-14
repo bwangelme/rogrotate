@@ -2,15 +2,9 @@
 
 # 日志文件模式列表（支持glob通配符）
 log_patterns = [
-    "/Users/mico/code/xena-union/log/logrus.log",
-    "/Users/mico/code/xena-union/log/logrus.error.log",
-    "/Users/mico/code/xena-union/log/logrus.warn.log",
-    "/data/log/*/logrus.log",
-    "/data/log/*/panic.log",
-    "/data/log/*/logrus.warn.log",
-    "/data/log/*/logrus.error.log",
-    "/data/log/*/logrus.fatal.log",
-    "/data/log/*/logrus.panic.log",
+    "/var/log/*/log/logrus.log",
+    "/var/log/*/log/logrus.error.log",
+    "/var/log/*/log/logrus.warn.log",
 ]
 
 # 文件大小阈值（字节），超过此大小的文件将被轮转

@@ -230,11 +230,10 @@ fn cleanup_old_rotated_logs(original_file: &Path, keep_rotated_logs: usize) -> i
 }
 
 // 轮转单个日志文件
-// 返回 (是否成功轮转, 需要发送信号的PID列表)
-fn rotate_log_file(file_path: &Path) -> io::Result<(bool, Vec<u32>)> {
+fn rotate_log_file(file_path: &Path) -> io::Result<bool> {
     // 检查文件是否存在
     if !file_path.exists() || !file_path.is_file() {
-        return Ok((false, Vec::new()));
+        return Ok(false);
     }
     
     // 步骤1: 查找打开该文件的进程PID
@@ -287,8 +286,19 @@ fn rotate_log_file(file_path: &Path) -> io::Result<(bool, Vec<u32>)> {
     
     log_info(&format!("已创建新的日志文件: {}", file_path.display()));
     
-    // 返回PID列表，不在这里发送信号
-    Ok((true, pids))
+    // 步骤3: 立即向每个PID发送USR1信号
+    if !pids.is_empty() {
+        for pid in pids {
+            let pid_nix = Pid::from_raw(pid as i32);
+            if signal::kill(pid_nix, Signal::SIGUSR1).is_ok() {
+                log_info(&format!("已向进程 {} 发送 USR1 信号", pid));
+            } else {
+                log_error(&format!("无法向进程 {} 发送 USR1 信号", pid));
+            }
+        }
+    }
+    
+    Ok(true)
 }
 
 // 展开glob模式并查找符合条件的文件
@@ -335,7 +345,6 @@ fn main() {
     log_info("开始扫描日志文件...");
     
     let mut total_rotated = 0;
-    let mut all_pids: Vec<u32> = Vec::new();
     
     // 遍历所有日志文件模式
     for pattern in &config.log_patterns {
@@ -344,16 +353,14 @@ fn main() {
         
         for file in files {
             match rotate_log_file(&file) {
-                Ok((true, pids)) => {
+                Ok(true) => {
                     total_rotated += 1;
-                    // 收集需要发送信号的PID
-                    all_pids.extend(pids);
                     // 只在轮转后才清理旧文件
                     if let Err(e) = cleanup_old_rotated_logs(&file, config.keep_rotated_logs) {
                         log_error(&format!("清理旧文件时出错: {}: {}", file.display(), e));
                     }
                 }
-                Ok((false, _)) => {
+                Ok(false) => {
                     // 文件不存在或不是文件，跳过
                 }
                 Err(e) => {
@@ -364,28 +371,4 @@ fn main() {
     }
     
     log_info(&format!("扫描完成，共轮转了 {} 个文件", total_rotated));
-    
-    // 在所有文件轮转完成后，对PID进行去重并发送信号
-    if !all_pids.is_empty() {
-        // 使用 HashSet 进行去重
-        use std::collections::HashSet;
-        let unique_pids: HashSet<u32> = all_pids.into_iter().collect();
-        
-        // 将去重后的PID排序以便打印
-        let mut sorted_pids: Vec<u32> = unique_pids.iter().copied().collect();
-        sorted_pids.sort();
-        
-        log_info(&format!("准备向 {} 个进程发送 USR1 信号", sorted_pids.len()));
-        log_info(&format!("需要发送信号的进程 PID: {:?}", sorted_pids));
-        
-        // 统一发送信号
-        for pid in sorted_pids {
-            let pid_nix = Pid::from_raw(pid as i32);
-            if signal::kill(pid_nix, Signal::SIGUSR1).is_ok() {
-                log_info(&format!("已向进程 {} 发送 USR1 信号", pid));
-            } else {
-                log_error(&format!("无法向进程 {} 发送 USR1 信号", pid));
-            }
-        }
-    }
 }
